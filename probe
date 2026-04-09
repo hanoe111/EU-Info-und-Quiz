@@ -1,0 +1,211 @@
+import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+
+// --- DATENSTRUKTUR (Auszug/Beispiel, erweiterbar auf alle 27) ---
+const euData = [
+  { id: 'at', country: "Österreich", capital: "Wien", currency: "Euro", landmarks: ["Stephansdom", "Prater", "Schönbrunn"], x: 55, y: 45 },
+  { id: 'de', country: "Deutschland", capital: "Berlin", currency: "Euro", landmarks: ["Brandenburger Tor", "Reichstag", "Fernsehturm"], x: 50, y: 35 },
+  { id: 'fr', country: "Frankreich", capital: "Paris", currency: "Euro", landmarks: ["Eiffelturm", "Louvre", "Notre-Dame"], x: 35, y: 48 },
+  { id: 'it', country: "Italien", capital: "Rom", currency: "Euro", landmarks: ["Kolosseum", "Trevi-Brunnen", "Petersdom"], x: 52, y: 65 },
+  { id: 'hu', country: "Ungarn", capital: "Budapest", currency: "Forint", landmarks: ["Parlament", "Fischerbastei", "Kettenbrücke"], x: 62, y: 48 },
+  // ... hier werden die restlichen 22 Staaten nach gleichem Schema ergänzt
+];
+
+const App = () => {
+  const [view, setView] = useState('start'); // start, learn, quiz, heli
+  const [score, setScore] = useState(0);
+
+  return (
+    <div className="min-h-screen bg-slate-950 text-slate-100 font-sans selection:bg-cyan-500 overflow-hidden">
+      {/* Hintergrund-Glow-Effekte */}
+      <div className="fixed top-[-10%] left-[-10%] w-[40%] h-[40%] bg-blue-600/20 blur-[120px] rounded-full" />
+      <div className="fixed bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-purple-600/20 blur-[120px] rounded-full" />
+
+      <main className="relative z-10 max-w-6xl mx-auto p-6">
+        <AnimatePresence mode="wait">
+          {view === 'start' && <StartScreen onStart={(mode) => setView(mode)} />}
+          {view === 'learn' && <LearnMode onBack={() => setView('start')} />}
+          {view === 'quiz' && <QuizMode onBack={() => setView('start')} score={score} setScore={setScore} />}
+          {view === 'heli' && <HeliMission onBack={() => setView('start')} />}
+        </AnimatePresence>
+      </main>
+    </div>
+  );
+};
+
+// --- KOMPONENTE: START SCREEN ---
+const StartScreen = ({ onStart }) => (
+  <motion.div 
+    initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9 }}
+    className="flex flex-col items-center justify-center h-[80vh] text-center"
+  >
+    <h1 className="text-7xl font-black italic tracking-tighter uppercase text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-600 drop-shadow-[0_0_15px_rgba(34,211,238,0.5)] mb-4">
+      EuroPilot <span className="text-white">2026</span>
+    </h1>
+    <p className="text-xl text-slate-400 mb-12 max-w-md">
+      Entdecke Europa. Flieg zu den Hauptstädten. Lerne spielerisch.
+    </p>
+    
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 w-full max-w-4xl">
+      <MenuButton title="Lernen" icon="📚" color="from-cyan-500" onClick={() => onStart('learn')} />
+      <MenuButton title="Quiz" icon="🏆" color="from-purple-500" onClick={() => onStart('quiz')} />
+      <MenuButton title="Heli-Mission" icon="🚁" color="from-pink-500" onClick={() => onStart('heli')} />
+    </div>
+  </motion.div>
+);
+
+const MenuButton = ({ title, icon, color, onClick }) => (
+  <button 
+    onClick={onClick}
+    className={`group relative p-8 bg-slate-900/50 border border-slate-800 rounded-2xl overflow-hidden hover:border-cyan-500 transition-all duration-300`}
+  >
+    <div className={`absolute inset-0 opacity-0 group-hover:opacity-10 bg-gradient-to-br ${color} transition-opacity`} />
+    <span className="text-4xl mb-4 block">{icon}</span>
+    <span className="text-2xl font-bold uppercase italic tracking-wide group-hover:text-cyan-400 transition-colors">{title}</span>
+  </button>
+);
+
+// --- KOMPONENTE: HELIKOPTER MISSION ---
+const HeliMission = ({ onBack }) => {
+  const [target, setTarget] = useState(euData[Math.floor(Math.random() * euData.length)]);
+  const [heliPos, setHeliPos] = useState({ x: 10, y: 10 });
+  const [status, setStatus] = useState('Suche die Hauptstadt von: ' + target.country);
+
+  const handleMapClick = (e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 100;
+    const y = ((e.clientY - rect.top) / rect.height) * 100;
+    
+    setHeliPos({ x, y });
+
+    // Einfache Kollisionsabfrage
+    const dist = Math.sqrt(Math.pow(x - target.x, 2) + Math.pow(y - target.y, 2));
+    if (dist < 5) {
+      setStatus(`Treffer! ${target.capital} erreicht. 🚁 ✅`);
+      setTimeout(() => {
+        const next = euData[Math.floor(Math.random() * euData.length)];
+        setTarget(next);
+        setStatus('Nächster Auftrag: Fliege nach ' + next.capital);
+      }, 3000);
+    }
+  };
+
+  return (
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
+      <div className="flex justify-between items-center">
+        <button onClick={onBack} className="text-cyan-500 hover:text-cyan-300">← Zurück</button>
+        <h2 className="text-3xl font-bold italic uppercase tracking-widest text-pink-500">Heli-Mission</h2>
+      </div>
+
+      <div className="bg-slate-900 border-2 border-slate-800 rounded-3xl p-4 relative overflow-hidden h-[600px] cursor-crosshair" onClick={handleMapClick}>
+        <div className="absolute top-4 left-4 z-20 bg-black/60 backdrop-blur-md p-4 rounded-xl border border-pink-500/50">
+          <p className="text-pink-400 text-sm uppercase font-bold tracking-tighter">Current Objective</p>
+          <p className="text-xl font-bold">{status}</p>
+        </div>
+
+        {/* Stilisierte Karte (Platzhalter für echtes SVG) */}
+        <div className="absolute inset-0 opacity-20 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')]" />
+        
+        {/* Helikopter-Sprite */}
+        <motion.div 
+          animate={{ x: `${heliPos.x}%`, y: `${heliPos.y}%` }}
+          transition={{ type: 'spring', stiffness: 50 }}
+          className="absolute text-3xl z-30"
+          style={{ transform: 'translate(-50%, -50%)' }}
+        >
+          🚁
+          <div className="absolute inset-0 bg-cyan-500/30 blur-xl rounded-full -z-10" />
+        </motion.div>
+
+        {/* Ziel-Markierung (nur zur Demo sichtbar, im Spiel evtl. versteckt) */}
+        <div 
+          className="absolute w-4 h-4 border-2 border-dashed border-pink-500 rounded-full animate-ping"
+          style={{ left: `${target.x}%`, top: `${target.y}%`, transform: 'translate(-50%, -50%)' }}
+        />
+      </div>
+    </motion.div>
+  );
+};
+
+// --- KOMPONENTE: LERNMODUS (Karten-Grid) ---
+const LearnMode = ({ onBack }) => (
+  <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-8">
+    <div className="flex justify-between items-center">
+      <button onClick={onBack} className="text-cyan-500 hover:text-cyan-300">← Zurück</button>
+      <h2 className="text-3xl font-bold italic uppercase tracking-widest text-cyan-500">Explorer</h2>
+    </div>
+
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      {euData.map((item) => (
+        <motion.div 
+          whileHover={{ scale: 1.02, rotate: 1 }}
+          key={item.id} 
+          className="bg-slate-900/80 p-6 rounded-2xl border border-slate-800 hover:border-cyan-500/50 transition-colors group"
+        >
+          <div className="flex justify-between items-start mb-4">
+            <h3 className="text-2xl font-black italic uppercase tracking-tight group-hover:text-cyan-400">{item.country}</h3>
+            <span className="bg-cyan-500/10 text-cyan-400 text-xs px-2 py-1 rounded uppercase font-bold">{item.currency}</span>
+          </div>
+          <div className="space-y-2 text-slate-400">
+            <p><span className="text-slate-500 text-xs uppercase font-bold mr-2">Capital:</span> <span className="text-white font-medium">{item.capital}</span></p>
+            <div>
+              <p className="text-slate-500 text-xs uppercase font-bold mb-1">Highlights:</p>
+              <div className="flex flex-wrap gap-2">
+                {item.landmarks.map(l => (
+                  <span key={l} className="text-[10px] bg-slate-800 px-2 py-1 rounded text-slate-300">{l}</span>
+                ))}
+              </div>
+            </div>
+          </div>
+        </motion.div>
+      ))}
+    </div>
+  </motion.div>
+);
+
+// --- KOMPONENTE: QUIZMODUS (Einfache MC-Logik) ---
+const QuizMode = ({ onBack, score, setScore }) => {
+  const [currentIdx, setCurrentIdx] = useState(0);
+  const country = euData[currentIdx];
+  
+  const handleAnswer = (isCorrect) => {
+    if (isCorrect) setScore(score + 100);
+    if (currentIdx < euData.length - 1) setCurrentIdx(currentIdx + 1);
+    else alert("Quiz beendet! Dein Highscore: " + (score + (isCorrect ? 100 : 0)));
+  };
+
+  return (
+    <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="max-w-2xl mx-auto">
+       <div className="flex justify-between items-center mb-12">
+        <button onClick={onBack} className="text-cyan-500 uppercase font-bold tracking-tighter">Exit</button>
+        <div className="bg-purple-500/20 px-4 py-1 rounded-full border border-purple-500 text-purple-400 font-mono">
+          SCORE: {score.toString().padStart(5, '0')}
+        </div>
+      </div>
+
+      <div className="bg-slate-900 p-10 rounded-[40px] border border-slate-800 relative">
+        <div className="absolute -top-6 left-10 bg-purple-600 px-6 py-2 rounded-xl italic font-black skew-x-[-12deg]">
+          MISSION {currentIdx + 1}
+        </div>
+        
+        <h2 className="text-4xl font-bold mb-8 mt-4 leading-tight">
+          Was ist die Hauptstadt von <span className="text-cyan-400">{country.country}</span>?
+        </h2>
+
+        <div className="grid gap-4">
+          {[country.capital, "London", "Prag", "Madrid"].sort().map((ans) => (
+            <button 
+              key={ans}
+              onClick={() => handleAnswer(ans === country.capital)}
+              className="w-full text-left p-5 rounded-2xl bg-slate-800/50 border border-slate-700 hover:bg-purple-600 transition-all font-bold text-lg"
+            >
+              {ans}
+            </button>
+          ))}
+        </div>
+      </div>
+    </motion.div>
+  );
+};
+
+export default App;
